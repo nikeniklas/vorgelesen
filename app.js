@@ -42,9 +42,70 @@ async function idb(mode, fn) {
     tx.onerror = tx.onabort = () => rej(tx.error);
   });
 }
-const getBook = (id) => idb("readonly", (s) => s.get(id));
-const putBook = (id, v) => idb("readwrite", (s) => s.put(v, id));
-const delBook = (id) => idb("readwrite", (s) => s.delete(id));
+const idbGet = (id) => idb("readonly", (s) => s.get(id));
+const idbPut = (id, v) => idb("readwrite", (s) => s.put(v, id));
+const idbDel = (id) => idb("readwrite", (s) => s.delete(id));
+
+/* ---------------- Audio-Speicher: privates Dateisystem (OPFS), sonst IndexedDB ---------------- */
+const CHUNK = 8 * 1024 * 1024;
+const fname = (id) => `buch-${id}.m4b`;
+const asAudio = (blob) => blob.slice(0, blob.size, "audio/mp4"); // Safari braucht einen Typ
+const WORKER_SRC = `
+onmessage = async (e) => {
+  const { name, file } = e.data;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const fh = await root.getFileHandle(name, { create: true });
+    const h = await fh.createSyncAccessHandle();
+    h.truncate(0);
+    let off = 0;
+    while (off < file.size) {
+      const buf = new Uint8Array(await file.slice(off, off + ${CHUNK}).arrayBuffer());
+      let w = 0;
+      while (w < buf.length) w += h.write(buf.subarray(w), { at: off + w });
+      off += buf.length;
+      postMessage({ progress: off / file.size });
+    }
+    h.flush(); h.close();
+    postMessage({ done: true });
+  } catch (err) { postMessage({ error: (err && err.name ? err.name + ": " : "") + (err && err.message || err) }); }
+};`;
+function opfsWrite(name, file, onProgress) {
+  return new Promise((res, rej) => {
+    const w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+    w.onmessage = (e) => {
+      if (e.data.progress != null) onProgress(e.data.progress);
+      if (e.data.done) { w.terminate(); res(); }
+      if (e.data.error) { w.terminate(); const er = new Error(e.data.error); if (/Quota/i.test(e.data.error)) er.name = "QuotaExceededError"; rej(er); }
+    };
+    w.onerror = (e) => { w.terminate(); rej(new Error(e.message || "Worker-Fehler")); };
+    w.postMessage({ name, file });
+  });
+}
+async function saveAudio(id, file, onProgress) {
+  if (navigator.storage && navigator.storage.getDirectory && typeof Worker !== "undefined") {
+    try { await opfsWrite(fname(id), file, onProgress); return "opfs"; }
+    catch (err) { if (err.name === "QuotaExceededError") throw err; console.warn("OPFS fehlgeschlagen, nutze IndexedDB", err); }
+  }
+  onProgress(0.5);
+  await idbPut(id, { blob: file });
+  onProgress(1);
+  return "idb";
+}
+async function loadAudio(id) {
+  const m = meta[id];
+  if (m && m.store === "opfs") {
+    const root = await navigator.storage.getDirectory();
+    const f = await (await root.getFileHandle(fname(id))).getFile();
+    return f.size ? asAudio(f) : null;
+  }
+  const rec = await idbGet(id);
+  return rec && rec.blob ? asAudio(rec.blob) : null;
+}
+async function removeAudio(id) {
+  try { const root = await navigator.storage.getDirectory(); await root.removeEntry(fname(id)); } catch {}
+  try { await idbDel(id); } catch {}
+}
 
 /* ---------------- MP4-Kapitel (Nero chpl) lesen ---------------- */
 async function readBytes(blob, start, len) {
@@ -64,6 +125,15 @@ async function parseChapters(blob) {
     if (type === "moov") {
       if (size > 64 * 1024 * 1024) return null;
       const m = await readBytes(blob, off, size);
+      const v0 = new DataView(m.buffer, m.byteOffset);
+      let duration = 0;
+      for (let i = 4; i < m.length - 32; i++) {
+        if (m[i] === 0x6d && m[i + 1] === 0x76 && m[i + 2] === 0x68 && m[i + 3] === 0x64) { // "mvhd"
+          const ver = m[i + 4];
+          duration = ver === 1 ? Number(v0.getBigUint64(i + 28)) / v0.getUint32(i + 24) : v0.getUint32(i + 20) / v0.getUint32(i + 16);
+          break;
+        }
+      }
       for (let i = 4; i < m.length - 8; i++) {
         if (m[i] === 0x63 && m[i + 1] === 0x68 && m[i + 2] === 0x70 && m[i + 3] === 0x6c) { // "chpl"
           const v = new DataView(m.buffer, m.byteOffset);
@@ -79,10 +149,10 @@ async function parseChapters(blob) {
             const title = td.decode(m.subarray(p, p + len)); p += len;
             out.push({ start, title });
           }
-          return out.length ? out : null;
+          return { chapters: out, duration };
         }
       }
-      return null;
+      return { chapters: [], duration };
     }
     off += size;
   }
@@ -218,7 +288,7 @@ function renderBook() {
     const t = e.currentTarget.querySelector(".t");
     if (!armed) { armed = true; t.textContent = "Nochmal tippen zum Entfernen"; setTimeout(() => { armed = false; t.textContent = "Hörbuch von diesem Handy entfernen"; }, 3500); return; }
     if (current && current.book.id === b.id) { audio.pause(); audio.removeAttribute("src"); current = null; updateMini(); }
-    await delBook(b.id); delete meta[b.id]; store.set("meta", meta);
+    await removeAudio(b.id); delete meta[b.id]; store.set("meta", meta);
     toast("Hörbuch entfernt"); renderBook(); renderLibrary();
   });
 }
@@ -231,20 +301,24 @@ $("#file").addEventListener("change", async (e) => {
   if (!f || !pickFor) return;
   const id = pickFor;
   const btn = $("#pick");
-  if (btn) { btn.disabled = true; btn.textContent = "Wird eingelesen …"; }
+  const setBtn = (t) => { if (btn) { btn.disabled = true; btn.textContent = t; } };
+  setBtn("Wird geprüft …");
   try {
-    const [chs, dur] = await Promise.all([parseChapters(f), audioDuration(f)]);
-    if (!dur) throw new Error("Diese Datei lässt sich nicht abspielen. Wähle die .m4b-Datei des Hörbuchs.");
-    const chapters = chs && chs.length ? chs : [{ start: 0, title: "Ganzes Hörbuch" }];
+    const info = (await parseChapters(f)) || { chapters: [], duration: 0 };
+    let dur = info.duration;
+    if (!dur) dur = await audioDuration(asAudio(f));
+    if (!dur) throw new Error("In dieser Datei wurde kein Hörbuch gefunden. Wähle die Datei „Buch " + id + ".m4b“.");
+    const chapters = info.chapters.length ? info.chapters : [{ start: 0, title: "Ganzes Hörbuch" }];
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch {} }
-    await putBook(id, { blob: f, chapters, duration: dur, name: f.name });
-    meta[id] = { chapters, duration: dur, name: f.name };
+    const where = await saveAudio(id, f, (p) => setBtn(`Wird kopiert … ${Math.round(p * 100)} %`));
+    meta[id] = { chapters, duration: dur, name: f.name, store: where };
     store.set("meta", meta);
     toast(`Band ${id} ist bereit: ${chapters.length} Kapitel`);
   } catch (err) {
+    console.error(err);
     toast(err && err.name === "QuotaExceededError"
       ? "Auf dem Handy ist nicht genug Speicher frei. Mach etwas Platz und versuch es nochmal."
-      : (err && err.message) || "Die Datei konnte nicht gespeichert werden. Versuch es nochmal.");
+      : "Import fehlgeschlagen: " + ((err && err.message) || err));
   }
   renderBook(); renderLibrary();
 });
@@ -253,11 +327,12 @@ $("#file").addEventListener("change", async (e) => {
 async function startBook(id, at = null, open = false) {
   const book = BOOKS.find((b) => b.id === id);
   if (!current || current.book.id !== id) {
-    const rec = await getBook(id);
-    if (!rec || !rec.blob) { toast("Dieses Hörbuch ist nicht mehr auf dem Handy. Wähle die Datei erneut."); delete meta[id]; store.set("meta", meta); renderLibrary(); return; }
+    let blob = null;
+    try { blob = await loadAudio(id); } catch (err) { console.error(err); }
+    if (!blob) { toast("Dieses Hörbuch ist nicht mehr auf dem Handy. Wähle die Datei erneut."); delete meta[id]; store.set("meta", meta); renderLibrary(); return; }
     if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(rec.blob);
-    current = { book, chapters: rec.chapters, duration: rec.duration };
+    objectUrl = URL.createObjectURL(blob);
+    current = { book, chapters: meta[id].chapters, duration: meta[id].duration };
     audio.src = objectUrl;
     audio.playbackRate = store.get("speed", 1);
     const pos = at ?? store.get("pos-" + id, 0);
@@ -491,8 +566,9 @@ window.addEventListener("popstate", (e) => {
   try {
     for (const b of BOOKS) {
       if (!meta[b.id]) continue;
-      const rec = await getBook(b.id);
-      if (!rec) delete meta[b.id];
+      let ok = false;
+      try { ok = !!(await loadAudio(b.id)); } catch {}
+      if (!ok) delete meta[b.id];
     }
     store.set("meta", meta);
   } catch {}
