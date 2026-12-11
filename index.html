@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vorgelesen">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<title>Vorgelesen</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d58c"/><stop offset=".5" stop-color="#d6a24a"/><stop offset="1" stop-color="#9c6d26"/>
+    </linearGradient>
+  </defs>
+  <!-- Band 1: geschliffener Stein -->
+  <symbol id="em-1" viewBox="0 0 64 64">
+    <g fill="none" stroke="url(#gilt)" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M32 6 50 20 44 52 20 52 14 20Z"/>
+      <path d="M14 20h36M32 6 24 20l8 32 8-32Z"/>
+      <path d="M20 52 24 20M44 52 40 20"/>
+    </g>
+    <circle cx="32" cy="30" r="2.2" fill="#f3d58c"/>
+  </symbol>
+  <!-- Band 2: Feder und Tintentropfen -->
+  <symbol id="em-2" viewBox="0 0 64 64">
+    <g fill="none" stroke="url(#gilt)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 6C30 12 20 26 18 46c10-4 22-16 28-40Z"/>
+      <path d="M44 10 18 46M36 16l-8 2M40 22l-10 3M34 30l-9 2"/>
+      <path d="M18 46 14 54"/>
+      <path d="M44 44c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9Z"/>
+    </g>
+  </symbol>
+  <!-- Band 3: Sanduhr unter dem Mond -->
+  <symbol id="em-3" viewBox="0 0 64 64">
+    <g fill="none" stroke="url(#gilt)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 20h24M20 58h24M23 20c0 10 9 13 9 19s-9 9-9 19M41 20c0 10-9 13-9 19s9 9 9 19"/>
+      <path d="M27 54c2-3 8-3 10 0Z"/>
+      <path d="M38 4a8 8 0 1 0 6 12 6.5 6.5 0 1 1-6-12Z"/>
+    </g>
+  </symbol>
+</svg>
+
+<div id="app">
+  <!-- Bibliothek -->
+  <main id="view-library" class="view" aria-label="Bibliothek">
+    <header class="lib-head">
+      <p class="greeting" id="greeting">Guten Abend</p>
+      <h1 class="wordmark">Vorgelesen</h1>
+    </header>
+
+    <section id="resume" class="resume" hidden aria-label="Weiterhören">
+      <button class="resume-btn" id="resume-btn">
+        <span class="resume-cover" id="resume-cover"></span>
+        <span class="resume-text">
+          <span class="resume-label">Weiterhören</span>
+          <span class="resume-title" id="resume-title"></span>
+          <span class="resume-meta" id="resume-meta"></span>
+          <span class="bar"><span class="bar-fill" id="resume-bar"></span></span>
+        </span>
+        <span class="resume-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      </button>
+    </section>
+
+    <section class="shelf" aria-label="Deine Bücher">
+      <h2 class="shelf-title">Dein Regal</h2>
+      <div class="shelf-row" id="shelf"></div>
+    </section>
+
+    <p class="footnote" id="storage-note"></p>
+  </main>
+
+  <!-- Buchansicht -->
+  <section id="view-book" class="view" hidden aria-label="Buch">
+    <button class="back" id="book-back" aria-label="Zurück zum Regal">
+      <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg> Regal
+    </button>
+    <div class="book-hero" id="book-hero"></div>
+    <div class="book-actions" id="book-actions"></div>
+    <ol class="chapters" id="chapters"></ol>
+  </section>
+
+  <!-- Mini-Player -->
+  <button class="mini" id="mini" hidden aria-label="Player öffnen">
+    <span class="mini-cover" id="mini-cover"></span>
+    <span class="mini-text"><span id="mini-title"></span><span id="mini-sub"></span></span>
+    <span class="mini-toggle" id="mini-toggle" role="button" aria-label="Abspielen"></span>
+    <span class="mini-progress" id="mini-progress"></span>
+  </button>
+
+  <!-- Player -->
+  <section id="player" class="player" hidden aria-label="Player">
+    <div class="player-top">
+      <button class="icon-btn" id="player-close" aria-label="Player schließen"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="player-book" id="player-book"></span>
+      <button class="icon-btn" id="player-list" aria-label="Kapitelliste"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
+    </div>
+    <div class="cover-wrap"><div class="cover big" id="player-cover"></div></div>
+    <div class="now">
+      <h2 id="player-chapter">Kapitel</h2>
+      <p id="player-remaining"></p>
+    </div>
+    <div class="scrub">
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position im Kapitel">
+      <div class="times"><span id="t-cur">0:00</span><span id="t-left">-0:00</span></div>
+    </div>
+    <div class="controls">
+      <button class="icon-btn" id="prev-ch" aria-label="Vorheriges Kapitel"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+      <button class="icon-btn skip" id="back30" aria-label="30 Sekunden zurück"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>30</span></button>
+      <button class="play" id="play" aria-label="Abspielen"></button>
+      <button class="icon-btn skip" id="fwd30" aria-label="30 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></svg><span>30</span></button>
+      <button class="icon-btn" id="next-ch" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
+    </div>
+    <div class="extras">
+      <button class="pill" id="speed">1,0×</button>
+      <button class="pill" id="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span id="sleep-label">Schlaftimer</span></button>
+    </div>
+  </section>
+
+  <!-- Blätter (Sheets) -->
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet-sleep" hidden aria-label="Schlaftimer">
+    <h3>Schlaftimer</h3>
+    <p class="sheet-hint">Die Wiedergabe stoppt von selbst, damit du beim Einschlafen nichts verpasst.</p>
+    <div class="sheet-options" id="sleep-options"></div>
+  </section>
+  <section class="sheet" id="sheet-chapters" hidden aria-label="Kapitel">
+    <h3 id="sheet-ch-title">Kapitel</h3>
+    <ol class="chapters in-sheet" id="sheet-ch-list"></ol>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="file" accept=".m4b,.m4a,audio/*" hidden>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="app.js"></script>
+</body>
+</html>
