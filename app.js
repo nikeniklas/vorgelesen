@@ -567,7 +567,8 @@ function updateMini() {
   $("#mini-sub").textContent = `Band ${book.id}, ` + (t >= m.duration - 2 ? "zu Ende gehört" : `Kapitel ${i + 1}`);
   $("#mini-toggle").innerHTML = current && !audio.paused ? ICON_PAUSE : ICON_PLAY;
   $("#mini-toggle").setAttribute("aria-label", current && !audio.paused ? "Pausieren" : "Abspielen");
-  $("#mini-progress").style.width = `${(t / m.duration) * 100}%`;
+  const von = m.chapters[i].start, bis = m.chapters[i + 1]?.start ?? m.duration;   // nur das laufende Kapitel, nicht das ganze Buch
+  $("#mini-progress").style.width = `${Math.min(100, Math.max(0, (t - von) / (bis - von || 1)) * 100)}%`;
 }
 
 /* ---------------- Media Session (Sperrbildschirm) ---------------- */

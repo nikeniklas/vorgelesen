@@ -1,5 +1,5 @@
 "use strict";
-/* Kapitelnamen, dazu für Band 1 ein Moment aus dem Kapitel und ein kleiner Zauber, der über dem Foto passiert */
+/* Kapitelnamen, dazu ein Moment aus dem Kapitel und ein kleiner Zauber, der über dem Foto passiert (Band 2 und 3: kapitelzauber2.js) */
 const KAPITEL = {
   1: ["Ein Junge überlebt", "Ein Fenster verschwindet", "Briefe von niemandem", "Der Hüter der Schlüssel", "In der Winkelgasse", "Abreise von Gleis neundreiviertel",
     "Der Sprechende Hut", "Der Meister der Zaubertränke", "Duell um Mitternacht", "Halloween", "Quidditch", "Der Spiegel Nerhegeb", "Nicolas Flamel",
@@ -35,14 +35,14 @@ const MOMENTE = {
 /* ---------- Bühne: Zeichenfläche über dem Foto ---------- */
 const FX_PAD = 56, FX_LEN = 5.6;
 function chapterMagic(img, id, nr) {
-  const box = img.parentElement, draw = (id === 1 && FX[nr]) || FX.funkeln;
+  const box = img.parentElement, draw = ({ 1: FX, 2: FX2, 3: FX3 }[id] || FX)[nr] || FX.funkeln;
   if (calm() || !box || box.querySelector("canvas")) return;
   const w = img.clientWidth, h = img.clientHeight, k = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas");
   if (!w) return;
   c.className = "fx"; c.width = (w + 2 * FX_PAD) * k; c.height = (h + 2 * FX_PAD) * k;
   Object.assign(c.style, { left: img.offsetLeft - FX_PAD + "px", top: img.offsetTop - FX_PAD + "px", width: w + 2 * FX_PAD + "px", height: h + 2 * FX_PAD + "px" });
   box.append(c);
-  const g = c.getContext("2d"); let seed = 7 + nr * 31, t0 = 0;
+  const g = c.getContext("2d"); let seed = 7 + nr * 31 + (id - 1) * 977, t0 = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const S = { w, h, u: Math.min(w, h) / 300, img, rnd, clip() { g.beginPath(); g.roundRect ? g.roundRect(0, 0, w, h, 18) : g.rect(0, 0, w, h); g.clip(); }, d: null };
   requestAnimationFrame(function step(now) {

@@ -29,7 +29,19 @@ const FUNDE = {
 /* ---------- Fäden verdienen ---------- */
 // "Band-Kapitel" -> 0 neu, 1 Fund angesehen, 2 eigene Erinnerung angesehen
 const faeden = () => store.get("faeden", {});
-const memories = () => store.get("erinnerungen", { items: {} }).items || {};
+// Band 2 und 3 leihen sich die Fotos aus Band 1, fest durcheinandergemischt. Ein eigenes Foto hat Vorrang.
+const GELIEHEN = {
+  2: [7, 9, 17, 3, 16, 10, 12, 4, 13, 2, 14, 1, 6, 8, 11, 15, 5, 17],
+  3: [5, 16, 10, 13, 15, 9, 11, 2, 6, 14, 17, 4, 12, 1, 8, 3, 7, 15, 11, 5, 14, 17],
+};
+function memories() {
+  const items = { ...(store.get("erinnerungen", { items: {} }).items || {}) };
+  for (const b in GELIEHEN) GELIEHEN[b].forEach((von, i) => {
+    const k = `${b}-${i + 1}`, bild = items["1-" + von]?.bild;
+    if (bild && !items[k]?.bild) items[k] = { ...items[k], bild };
+  });
+  return items;
+}
 const isNew = (v, k, mem) => v === 0 || (v === 1 && !!mem[k]);     // kommt später etwas Persönliches dazu, leuchtet der Faden wieder
 const byChapter = (a, b) => { const [x, y] = a.split("-"), [u, v] = b.split("-"); return x - u || y - v; };
 
@@ -185,11 +197,18 @@ function openMemory(k) {
       const bg = img.cloneNode(); bg.alt = ""; bg.className = "mem-back"; $("#mem").prepend(bg);
     }).catch(() => fail(ph, "Das Foto"));
   }
-  const moment = m && MOMENTE[b]?.[c - 1];
+  // Ohne Foto spielt der Zauber auf einer kleinen Bühne im Nebel, darin liegt der Fund
+  if (!m || !m.bild) {
+    const wrap = add("div", "mem-photo"), st = document.createElement("div"), tx = document.createElement("p");
+    st.className = "mem-stage"; tx.textContent = m ? "" : FUNDE[b]?.[c - 1] || "Ein silberner Faden."; st.append(tx); wrap.append(st);
+    st.addEventListener("click", () => chapterMagic(st, +b, +c));
+    setTimeout(() => { if (no === memNo) chapterMagic(st, +b, +c); }, 1300);
+  }
+  const moment = MOMENTE[b]?.[c - 1];
   add("p", "mem-from", `Band ${b}, Kapitel ${c}`);
   if (chapterName(b, c - 1)) add("h2", "mem-title", chapterName(b, c - 1));
   if (moment) add("p", "mem-moment", moment);
-  if (!m || m.text) add("p", m ? "mem-text" : "mem-text find", m ? m.text : FUNDE[b]?.[c - 1] || "Ein silberner Faden.");
+  if (m && m.text) add("p", "mem-text", m.text);
   if (m && m.ton) {
     const bt = add("button", "st-voice mem-voice"), a = $("#mem-audio");
     bt.innerHTML = `<span class="st-voice-icon"></span><span>Aufnahme anhören</span>`; bt.disabled = true;
