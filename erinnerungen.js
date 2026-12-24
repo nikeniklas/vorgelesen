@@ -3,6 +3,12 @@
    Persönliches (Fotos, Texte, Ton) kommt aus dem privaten Speicher: erinnerungen.json.
    Kapitel ohne eigene Erinnerung bringen einen kleinen Fund aus dieser Liste. */
 
+// Ein geheimnisvolles Wort je Kapitel, steht unter dem schwebenden Faden
+const WORTE = {
+  1: ["Lichter", "Boa", "Briefe", "Bumm!", "Zauberstab", "Zugpfiff", "Hut", "Kessel", "Besen", "Kürbis", "Schnatz", "Spiegel", "Karte", "Drachenei", "Mondlicht", "Schlüssel", "Stein"],
+  2: ["Augen", "Torte", "Autoflug", "Flohpulver", "Weide", "Wichtel", "Schnecken", "Geister", "Schrift", "Klatscher", "Duell", "Miau?", "Tinte", "Spinnen", "Tuut!", "Tiefe", "Phönix", "Socke"],
+  3: ["Eulen", "Ballon", "KNALL!", "Kater", "Frost", "Teesatz", "Irrwicht", "Hiiilfe!", "Donner", "Fußspuren", "Geschenk", "Silber", "Wettflug", "Frechheit", "Pokal", "Kugel", "Pfoten", "Freunde", "Ratte", "Vollmond", "Sanduhr", "Schuhu!"],
+};
 const FUNDE = {
   1: ["Ein Zitronenbonbon, noch halb eingewickelt.", "Eine Glasscheibe, die plötzlich nicht mehr da ist.", "Ein Brief. Und noch einer. Und noch zwölf.",
     "Ein Geburtstagskuchen, ein bisschen plattgesessen.", "Goldene Funken von einem Zauberstab, der sich gerade entschieden hat.", "Ein Schokofrosch. Leider schon weggehüpft.",
@@ -51,7 +57,7 @@ function earnThread(id, i) {
   f[k] = 0; store.set("faeden", f);
   renderBasinCard();
   if (!$("#view-basin").hidden) renderThreads();
-  if (!document.hidden) toast("Ein neuer Faden wartet bei deinen Erinnerungen");
+  if (!document.hidden) toast("Ein neuer Faden wartet bei deinen Erinnerungen", goBasin);
 }
 // Kapitel, die schon vor dieser Funktion gehört waren, zählen einmalig mit
 function seedThreads() {
@@ -110,6 +116,14 @@ function renderBasinCard() {
 /* ---------- Beckenansicht ---------- */
 let pouring = false;
 function openBasin() { showBasin(); history.pushState({ v: "basin" }, ""); }
+// Vom Hinweis „Ein neuer Faden …“ aus: egal, was gerade offen ist, direkt ans Becken. Das Hörbuch läuft weiter.
+function goBasin() {
+  if (!$("#view-start").hidden) hideStart();
+  closePlayer();
+  if (!$("#view-basin").hidden) { if (!pouring) closeMemory(); return; }
+  // Aus dem Player heraus nimmt das Becken dessen Platz ein, damit „Regal“ auch zum Regal führt
+  if (history.state?.v === "player") { showBasin(); history.replaceState({ v: "basin" }, ""); } else openBasin();
+}
 function showBasin() { show("basin"); renderThreads(); basinStart(); }
 function renderThreads() {
   const news = newThreads(), box = $("#threads"), shown = news.slice(0, 5);
@@ -120,7 +134,7 @@ function renderThreads() {
     const [b, c] = k.split("-"), el = document.createElement("button"), off = i - (shown.length - 1) / 2;
     el.className = "thread"; el.setAttribute("aria-label", `Faden aus Band ${b}, Kapitel ${c}: ${chapterName(b, c - 1)}`);
     el.style.left = `${50 + off * 18.5}%`; el.style.top = `${8 + Math.abs(off) * 9}px`; el.style.setProperty("--d", `${-i * 1.3}s`);
-    el.innerHTML = `<svg viewBox="0 0 40 92" aria-hidden="true"><path d="M21 3C6 16 34 26 20 42S8 66 22 88"/><path d="M19 6c-11 12 14 22 3 37S11 68 19 84"/></svg><span>${b}.${c}</span>`;
+    el.innerHTML = `<svg viewBox="0 0 40 92" aria-hidden="true"><path d="M21 3C6 16 34 26 20 42S8 66 22 88"/><path d="M19 6c-11 12 14 22 3 37S11 68 19 84"/></svg><span>${WORTE[b]?.[c - 1] || "Faden"}</span>`;
     dragThread(el, k); box.append(el);
   });
   // schon Angesehenes

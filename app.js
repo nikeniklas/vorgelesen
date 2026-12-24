@@ -261,9 +261,14 @@ function coverHTML(book, cls = "") {
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 let toastT;
-function toast(msg) {
-  const t = $("#toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3200);
+function toast(msg, action) {                        // action: Tippen auf den Hinweis führt irgendwohin
+  const t = $("#toast"); t.textContent = ""; t.classList.toggle("tap", !!action); t.hidden = false;
+  if (action) {
+    const b = document.createElement("button"); b.textContent = msg;
+    b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>');
+    b.addEventListener("click", () => { clearTimeout(toastT); t.hidden = true; action(); }); t.append(b);
+  } else t.textContent = msg;
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), action ? 9000 : 3200);
 }
 
 /* ---------------- Zustand ---------------- */
