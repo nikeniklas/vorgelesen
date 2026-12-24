@@ -280,18 +280,36 @@ body.on-start .mini{display:none!important}
 .mem-list .own .t{color:var(--gold-hi)}
 .mem{position:fixed;inset:0;z-index:45;overflow:auto;display:flex;padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px);
   background:radial-gradient(ellipse 100% 60% at 50% 42%,rgba(83,112,168,.6),transparent 75%),#0e1224;animation:mem-bg .6s ease-out}
-.mem-inner{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;animation:mem-rise 1.3s cubic-bezier(.2,.7,.2,1)}
+.mem-back{position:fixed;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(26px) brightness(.38) saturate(1.1);animation:mem-bg .8s ease-out}
+.mem-inner{position:relative;margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;animation:mem-rise 1.3s cubic-bezier(.2,.7,.2,1)}
 @keyframes mem-bg{from{opacity:0}}
 @keyframes mem-rise{from{opacity:0;filter:blur(16px);transform:translateY(40px) scale(.86)}}
-.mem-photo{width:100%;min-height:120px;display:grid;place-items:center}
+.mem-photo{position:relative;width:100%;min-height:120px;display:grid;place-items:center}
 .mem-photo img{display:block;max-width:100%;max-height:52dvh;border-radius:18px;box-shadow:0 0 0 1px rgba(207,224,255,.3),0 0 60px rgba(150,195,255,.35);transition:opacity .8s,filter .8s}
 .mem-photo.wait img{opacity:0;filter:blur(14px)}
 .mem-text{margin:24px 0 0;font-size:1.3rem;line-height:1.45;white-space:pre-line;text-wrap:pretty;overflow-wrap:anywhere}
 .mem-text.find{font-style:italic;font-size:1.45rem;color:#dfeaff}
 .mem-from{margin:14px 0 0;font-family:var(--sans);font-size:.88rem;color:#a7b3d0}
 .mem-voice{margin-top:22px}
-.mem-close{width:100%;margin-top:28px}
+.mem-close{width:100%;margin-top:28px;background:rgba(14,18,36,.35)}
 
 /* Solange das Foto noch nicht aus dem privaten Speicher da ist */
 .st-photo::before,.to-start::before{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--ink-2)}
 .st-photo:has(img:not([hidden]))::before,.to-start:has(img:not([hidden]))::before{display:none}
+
+/* Kamerafahrt ins Becken */
+.dive{position:fixed;inset:0;width:100%;height:100%;z-index:46;transition:opacity .6s ease-out;touch-action:none}
+.dive.out{opacity:0;pointer-events:none}
+
+/* Kapitelnamen und Kapitelzauber */
+.fx{position:absolute;pointer-events:none;z-index:1}
+.mem{overflow-x:hidden}
+.mem-photo img{cursor:pointer}
+.mem-from{margin:22px 0 0}
+.mem-title{margin:2px 0 0;font-size:1.5rem;line-height:1.2;font-weight:700;color:var(--gold-hi);text-wrap:balance}
+.mem-moment{margin:10px 0 0;font-style:italic;font-size:1.12rem;line-height:1.45;color:#dfeaff;text-wrap:pretty}
+.mem-text{margin-top:16px}
+.now h2{line-height:1.2;text-wrap:balance}
+.resume-meta,.st-since{white-space:pre-line}
+.chapters .t{line-height:1.3}
+.st-progress .sub{gap:12px}

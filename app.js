@@ -284,6 +284,9 @@ function chapterBounds(i) {
 // Zu Ende gehört: dieselbe Grenze, ab der startBook wieder von vorn beginnt
 const isDone = (id) => !!meta[id] && store.get("pos-" + id, 0) >= meta[id].duration - 2;
 const nextBook = (id) => BOOKS.find((b) => b.id > id && meta[b.id] && !isDone(b.id)) || null;
+// Name des Kapitels; „Kapitel 6: …“ dort, wo die Nummer nicht schon danebensteht
+const chapterTitle = (id, ch, i) => chapterName(id, i) || chapterLabel(ch, i);
+const chapterFull = (id, ch, i) => (chapterName(id, i) ? `Kapitel ${i + 1}: ${chapterName(id, i)}` : chapterLabel(ch, i));
 function chapterLabel(ch, i) { return ch.title && ch.title.trim() ? ch.title : `Kapitel ${i + 1}`; }
 
 /* ---------------- Bibliothek ---------------- */
@@ -318,7 +321,7 @@ function renderLibrary() {
     $("#resume-cover").innerHTML = coverHTML(lb);
     $("#resume-cover").firstElementChild.style.height = "100%";
     $("#resume-title").textContent = lb.title;
-    $("#resume-meta").textContent = pos > 5 ? `${chapterLabel(m.chapters[i], i)}, noch ${fmtLong(m.duration - pos)}`
+    $("#resume-meta").textContent = pos > 5 ? `${chapterFull(lb.id, m.chapters[i], i)}\nnoch ${fmtLong(m.duration - pos)}`
       : done && !next ? "Nochmal von vorn hören" : `${m.chapters.length} Kapitel, ${fmtLong(m.duration)}`;
     $("#resume-bar").style.width = `${done && !next ? 100 : (pos / m.duration) * 100}%`;
   }
@@ -371,7 +374,7 @@ function renderBook() {
   list.innerHTML = m.chapters.map((c, i) => {
     const end = i + 1 < m.chapters.length ? m.chapters[i + 1].start : m.duration;
     const cls = done || i < curI ? "done" : i === curI && (pos > 5 || isCur) ? "current" : "";
-    return `<li class="${cls}"><button data-i="${i}"><span class="n">${i + 1}</span><span class="t">${chapterLabel(c, i)}</span><span class="d">${fmt(end - c.start)}</span></button></li>`;
+    return `<li class="${cls}"><button data-i="${i}"><span class="n">${i + 1}</span><span class="t">${chapterTitle(b.id, c, i)}</span><span class="d">${fmt(end - c.start)}</span></button></li>`;
   }).join("") + (online ? "" : `<li><button id="remove" class="remove"><span></span><span class="t help">Hörbuch von diesem Handy entfernen</span><span></span></button></li>`);
   list.querySelectorAll("button[data-i]").forEach((el) =>
     el.addEventListener("click", () => playChapter(b.id, +el.dataset.i, true)));
@@ -529,13 +532,13 @@ function updatePlayer() {
   $("#player").classList.toggle("playing", playing);
   $("#play").innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
   $("#play").setAttribute("aria-label", playing ? "Pausieren" : "Abspielen");
-  $("#player-chapter").textContent = chapterLabel(current.chapters[i], i);
+  $("#player-chapter").textContent = chapterTitle(current.book.id, current.chapters[i], i);
   const restBook = (current.duration - t) / (audio.playbackRate || 1);
   let rem = `noch ${fmtLong(restBook)} im Buch`;
   if (sleep.mode === "chapter") rem = "Stoppt am Ende des Kapitels";
   else if (sleep.mode !== "off") rem = `Stoppt in ${sleepMinutes()} Min.`;
   else if (t >= current.duration - 2) rem = "Zu Ende gehört";
-  $("#player-remaining").textContent = rem;
+  $("#player-remaining").textContent = `Kapitel ${i + 1}, ${rem[0] === "n" ? rem : rem[0].toLowerCase() + rem.slice(1)}`;
   if (!seeking) {
     const p = (t - s) / (e - s || 1);
     $("#seek").value = Math.round(p * 1000);
@@ -560,8 +563,8 @@ function updateMini() {
   if (!$("#mini-cover").firstElementChild || $("#mini-cover").dataset.b != book.id) {
     $("#mini-cover").innerHTML = coverHTML(book); $("#mini-cover").dataset.b = book.id;
   }
-  $("#mini-title").textContent = chapterLabel(m.chapters[i], i);
-  $("#mini-sub").textContent = `Band ${book.id}` + (t >= m.duration - 2 ? ", zu Ende gehört" : "");
+  $("#mini-title").textContent = chapterTitle(book.id, m.chapters[i], i);
+  $("#mini-sub").textContent = `Band ${book.id}, ` + (t >= m.duration - 2 ? "zu Ende gehört" : `Kapitel ${i + 1}`);
   $("#mini-toggle").innerHTML = current && !audio.paused ? ICON_PAUSE : ICON_PLAY;
   $("#mini-toggle").setAttribute("aria-label", current && !audio.paused ? "Pausieren" : "Abspielen");
   $("#mini-progress").style.width = `${(t / m.duration) * 100}%`;
@@ -572,7 +575,7 @@ function setMediaSession() {
   if (!("mediaSession" in navigator) || !current) return;
   const i = chapterIndexAt(current.chapters, nowTime());
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: chapterLabel(current.chapters[i], i),
+    title: chapterFull(current.book.id, current.chapters[i], i),
     artist: "Denkarium",
     album: `Band ${current.book.id}: ${current.book.title}`,
     artwork: [{ src: `icons/cover-${current.book.id}.png`, sizes: "512x512", type: "image/png" }],
@@ -642,7 +645,7 @@ $("#player-list").addEventListener("click", () => {
   $("#sheet-ch-title").textContent = `Band ${current.book.id}: Kapitel`;
   $("#sheet-ch-list").innerHTML = current.chapters.map((c, i) => {
     const [s, e] = chapterBounds(i);
-    return `<li class="${i < i0 ? "done" : i === i0 ? "current" : ""}"><button data-i="${i}"><span class="n">${i + 1}</span><span class="t">${chapterLabel(c, i)}</span><span class="d">${fmt(e - s)}</span></button></li>`;
+    return `<li class="${i < i0 ? "done" : i === i0 ? "current" : ""}"><button data-i="${i}"><span class="n">${i + 1}</span><span class="t">${chapterTitle(current.book.id, c, i)}</span><span class="d">${fmt(e - s)}</span></button></li>`;
   }).join("");
   $("#sheet-ch-list").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     closeSheets(); if (current) playChapter(current.book.id, +b.dataset.i, false);
@@ -719,7 +722,7 @@ window.addEventListener("pagehide", savePos);
 window.addEventListener("popstate", (e) => {
   const v = e.state && e.state.v;
   if (!$("#view-start").hidden) { hideStart(); show("library"); }     // Vorwärts-Wischen von der Startseite
-  closeMemory();
+  diveCancel(); closeMemory();
   if (v === "player") { if (current) openPlayer(); return; }
   if (!$("#player").hidden) closePlayer();
   renderLibrary();
@@ -819,7 +822,12 @@ function renderStart() {
     const teile = [];
     if (j) teile.push(`${j} ${j === 1 ? "Jahr" : "Jahre"}`);
     if (rm) teile.push(`${rm} ${rm === 1 ? "Monat" : "Monate"}`);
-    $("#st-since").textContent = `${teile.join(" und ") || "frisch verliebt"}, seit dem ${seit.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`;
+    // Tage seit dem letzten Monatstag (gibt es ihn im Monat nicht, zählt der letzte Tag)
+    const m0 = new Date(seit.getFullYear(), seit.getMonth() + mon, 1, 12);
+    m0.setDate(Math.min(seit.getDate(), new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate()));
+    const rt = Math.round((d - m0) / 86400000);
+    if (rt > 0) teile.push(`${rt} ${rt === 1 ? "Tag" : "Tage"}`);
+    $("#st-since").textContent = `${teile.length ? [teile.slice(0, -1).join(", "), teile.at(-1)].filter(Boolean).join(" und ") : "frisch verliebt"}\nseit dem ${seit.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`;
   }
 
   // Hör-Fortschritt
@@ -831,7 +839,7 @@ function renderStart() {
     const pct = Math.min(100, Math.round((pos / m.duration) * 100)), done = isDone(last), next = done && nextBook(last);
     prog.innerHTML = done ? `<span class="lbl">Band ${book.id} zu Ende gehört</span><span class="ttl">${next ? "Als Nächstes: " + next.title : book.title}</span>`
       : `<span class="lbl">Du hörst gerade Band ${book.id}</span><span class="ttl">${book.title}</span>
-      <span class="sub"><span>${chapterLabel(m.chapters[i], i)}</span><span>${pct} %</span></span>
+      <span class="sub"><span>${chapterFull(book.id, m.chapters[i], i)}</span><span>${pct}&nbsp;%</span></span>
       <span class="bar"><span class="bar-fill" style="width:${pct}%"></span></span>`;
   } else {
     const n = Object.keys(meta).length;

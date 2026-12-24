@@ -1,5 +1,5 @@
-const CACHE = "vorgelesen-v16";
-const SHELL = ["./", "index.html", "app.css", "app.js", "zauber.js", "erinnerungen.js", "manifest.webmanifest",
+const CACHE = "vorgelesen-v17";
+const SHELL = ["./", "index.html", "app.css", "app.js", "zauber.js", "kapitelzauber.js", "erinnerungen.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/cover-1.png", "icons/cover-2.png", "icons/cover-3.png",
   "fonts/alegreya-latin-400-normal.woff2", "fonts/alegreya-latin-400-italic.woff2", "fonts/alegreya-latin-500-normal.woff2",
   "fonts/alegreya-latin-700-normal.woff2", "fonts/alegreya-sans-latin-400-normal.woff2", "fonts/alegreya-sans-latin-500-normal.woff2"];

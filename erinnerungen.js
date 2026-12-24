@@ -106,7 +106,7 @@ function renderThreads() {
   box.innerHTML = "";
   shown.forEach((k, i) => {
     const [b, c] = k.split("-"), el = document.createElement("button"), off = i - (shown.length - 1) / 2;
-    el.className = "thread"; el.setAttribute("aria-label", `Faden aus Band ${b}, Kapitel ${c}`);
+    el.className = "thread"; el.setAttribute("aria-label", `Faden aus Band ${b}, Kapitel ${c}: ${chapterName(b, c - 1)}`);
     el.style.left = `${50 + off * 18.5}%`; el.style.top = `${8 + Math.abs(off) * 9}px`; el.style.setProperty("--d", `${-i * 1.3}s`);
     el.innerHTML = `<svg viewBox="0 0 40 92" aria-hidden="true"><path d="M21 3C6 16 34 26 20 42S8 66 22 88"/><path d="M19 6c-11 12 14 22 3 37S11 68 19 84"/></svg><span>${b}.${c}</span>`;
     dragThread(el, k); box.append(el);
@@ -119,10 +119,10 @@ function renderThreads() {
   for (const k of [...seen.filter((k) => mem[k]), ...seen.filter((k) => !mem[k])]) {
     const li = document.createElement("li"), bt = document.createElement("button"), [b, c] = k.split("-"), m = mem[k];
     const t = document.createElement("span"), d = document.createElement("span");
-    t.className = "t"; t.textContent = m ? m.text || (m.bild ? "Ein Foto" : "Eine Aufnahme") : FUNDE[b]?.[c - 1] || "Ein silberner Faden.";
-    d.className = "d"; d.textContent = `Band ${b}, Kapitel ${c}`;
+    t.className = "t"; t.textContent = m ? chapterName(b, c - 1) || m.text || "Eine Erinnerung" : FUNDE[b]?.[c - 1] || "Ein silberner Faden.";
+    d.className = "d"; d.textContent = `Band ${b}, Kapitel ${c}` + (m || !chapterName(b, c - 1) ? "" : `: ${chapterName(b, c - 1)}`);
     if (m) bt.className = "own";
-    bt.append(t, d); bt.addEventListener("click", () => openMemory(k)); li.append(bt); $("#mem-list").append(li);
+    bt.append(t, d); bt.addEventListener("click", () => revisit(k)); li.append(bt); $("#mem-list").append(li);
   }
 }
 function dragThread(el, k) {
@@ -149,9 +149,11 @@ async function pour(el, k) {
       el.style.animation = "none";
       const an = el.animate([{ translate: from, scale: "1", opacity: 1 }, { translate: `${fx + x * .9}px ${fy + y - 50}px`, scale: ".9", opacity: 1, offset: .65 },
         { translate: `${fx + x}px ${fy + y}px`, scale: ".5 .15", opacity: 0 }], { duration: 950, easing: "ease-in-out", fill: "forwards" });
+      const pic = divePhoto(k);                   // Foto schon holen, während der Faden fällt
       setTimeout(() => (basinStir = 1), 780);
       await Promise.race([an.finished.catch(() => {}), waitMs(1300)]);
-      await waitMs(650);
+      await waitMs(200);
+      if (!$("#view-basin").hidden) await dive(k, pic);
     }
     if ($("#view-basin").hidden) return;           // inzwischen zurückgegangen: Faden bleibt neu
     openMemory(k);
@@ -159,11 +161,18 @@ async function pour(el, k) {
   } finally { pouring = false; if (!$("#view-basin").hidden) renderThreads(); renderBasinCard(); }
 }
 
+// Schon Angesehenes: gleich eintauchen, ohne Faden
+async function revisit(k) {
+  if (pouring) return;
+  pouring = true;
+  try { if (!calm()) await dive(k, divePhoto(k)); if (!$("#view-basin").hidden) openMemory(k); } finally { pouring = false; }
+}
+
 /* ---------- Eine Erinnerung ansehen ---------- */
 let memUrls = [], memNo = 0;
 function openMemory(k) {
   const m = memories()[k], [b, c] = k.split("-"), box = $("#mem-inner"), no = ++memNo;
-  box.innerHTML = "";
+  box.innerHTML = ""; $("#mem .mem-back")?.remove();
   const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; box.append(e); return e; };
   const fail = (e, what) => { if (no === memNo) { e.className = "help"; e.textContent = `${what} lädt gerade nicht. Prüf das Internet und schau später nochmal hinein.`; } };
   if (m && m.bild) {
@@ -171,9 +180,15 @@ function openMemory(k) {
     memoryFile(m.bild, "image/jpeg").then((blob) => {
       if (no !== memNo) return;
       const img = new Image(); img.alt = m.text || "Eure Erinnerung"; img.src = URL.createObjectURL(blob); memUrls.push(img.src);
-      img.onload = () => ph.classList.remove("wait"); ph.append(img);
+      img.onload = () => { ph.classList.remove("wait"); setTimeout(() => { if (no === memNo) chapterMagic(img, +b, +c); }, 1100); };
+      img.addEventListener("click", () => chapterMagic(img, +b, +c)); ph.append(img);
+      const bg = img.cloneNode(); bg.alt = ""; bg.className = "mem-back"; $("#mem").prepend(bg);
     }).catch(() => fail(ph, "Das Foto"));
   }
+  const moment = m && MOMENTE[b]?.[c - 1];
+  add("p", "mem-from", `Band ${b}, Kapitel ${c}`);
+  if (chapterName(b, c - 1)) add("h2", "mem-title", chapterName(b, c - 1));
+  if (moment) add("p", "mem-moment", moment);
   if (!m || m.text) add("p", m ? "mem-text" : "mem-text find", m ? m.text : FUNDE[b]?.[c - 1] || "Ein silberner Faden.");
   if (m && m.ton) {
     const bt = add("button", "st-voice mem-voice"), a = $("#mem-audio");
@@ -186,90 +201,191 @@ function openMemory(k) {
     }).catch(() => fail(bt, "Die Aufnahme"));
     bt.addEventListener("click", () => { if (a.paused) { audio.pause(); a.play().catch(() => {}); } else a.pause(); });
   }
-  add("p", "mem-from", `Aus Band ${b}, Kapitel ${c}`);
   const ok = add("button", "btn ghost mem-close", "Zurück ins Becken");
-  ok.addEventListener("click", closeMemory);
+  ok.addEventListener("click", surface);
+  basinStop();
   $("#mem").hidden = false; ok.focus({ preventScroll: true });
 }
 function closeMemory() {
   if ($("#mem").hidden) return;
-  memNo++; $("#mem").hidden = true; $("#mem-inner").innerHTML = "";
+  memNo++; $("#mem").hidden = true; $("#mem .mem-back")?.remove(); $("#mem-inner").innerHTML = "";
   const a = $("#mem-audio"); a.pause(); a.onplay = a.onpause = a.onended = null; a.removeAttribute("src");
   memUrls.forEach((u) => URL.revokeObjectURL(u)); memUrls = [];
+  if (!$("#view-basin").hidden) basinStart();
 }
 
 /* ---------- Das Becken ---------- */
-const BASIN = { y: .505 };                         // Höhe der Oberfläche in der Zeichnung
-let basinRaf = 0, basinStir = 0;
+const BASIN = { y: .505, q: .29 };                 // Höhe der Oberfläche in der Zeichnung, Blickwinkel (1 = genau von oben)
+const STRANDS = Array.from({ length: 26 }, (_, i) => ({ r: .12 + .8 * ((i * .618) % 1), a: i * 2.4, len: .7 + (i % 5) * .28, w: .7 + (i % 4) * .55, v: .16 + (i % 3) * .05 }));
+const RUNES = [[[0, 0, 0, 2], [0, .2, 1, .8], [1, .8, 0, 1.3]], [[0, 2, .5, 0], [.5, 0, 1, 2]], [[0, 0, 0, 2], [1, 0, 1, 2], [0, .7, 1, 1.3]], [[.5, 0, .5, 2], [0, .5, .5, 0], [1, .5, .5, 0]], [[0, 0, 1, 2], [1, 0, 0, 2]], [[0, 0, 0, 2], [0, 0, 1, .6], [0, .8, 1, 1.4]], [[.5, 0, 1, 1], [1, 1, .5, 2], [.5, 2, 0, 1], [0, 1, .5, 0]]];
+let basinRaf = 0, basinStir = 0, basinRot = 0;
 function basinStop() { cancelAnimationFrame(basinRaf); basinRaf = 0; }
+function basinGeo(W, H) { const cy = H * BASIN.y, R = Math.min(W * .43, 190); return { cx: W / 2, cy, R, q: BASIN.q, foot: Math.min(1.12, (H - 6 - cy) / R) }; }
 function basinStart() {
   basinStop();
   const c = $("#basin-canvas"), W = c.clientWidth, H = c.clientHeight, k = Math.min(2, devicePixelRatio || 1);
   if (!W) return;
-  c.width = W * k; c.height = H * k;
+  c.width = W * k; c.height = H * k; c.style.visibility = "";
   const g = c.getContext("2d"); g.scale(k, k);
-  const cx = W / 2, cy = H * BASIN.y, R = Math.min(W * .43, 190), q = .29;     // Ellipse der Oberfläche
-  const strands = Array.from({ length: 26 }, (_, i) => ({ r: .12 + .8 * ((i * .618) % 1), a: i * 2.4, len: .7 + (i % 5) * .28, w: .7 + (i % 4) * .55, v: .16 + (i % 3) * .05 }));
-  let rot = 0, last = 0;
+  const geo = basinGeo(W, H);
+  let last = 0;
   const frame = (now) => {
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
     basinStir = Math.max(0, basinStir - dt * .55);
-    rot += dt * (1 + basinStir * 9);
+    basinRot += dt * (1 + basinStir * 9);
     g.clearRect(0, 0, W, H);
-    basinStone(g, cx, cy, R, q, H);
-    // Flüssigkeit
-    g.save(); g.beginPath(); g.ellipse(cx, cy, R * .88, R * q * .84, 0, 0, 7); g.clip();
-    const f = g.createRadialGradient(cx, cy, 0, cx, cy, R * .9);
-    f.addColorStop(0, `rgba(${215 + basinStir * 40 | 0},232,255,${.8 + basinStir * .2})`); f.addColorStop(.35, "#7f9fd0"); f.addColorStop(1, "#1b2850");
-    g.fillStyle = f; g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-    for (const s of strands) {
-      const a0 = s.a + rot * s.v / (.35 + s.r);
-      g.strokeStyle = `rgba(205,224,255,${.2 + .3 * (1 - s.r) + basinStir * .2})`; g.lineWidth = s.w;
-      g.beginPath();
-      for (let i = 0; i <= 14; i++) { const u = i / 14, a = a0 + u * s.len * 1.7, r = R * .88 * s.r * (1 - u * .38); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * q * .95); }
-      g.stroke();
-    }
-    if (basinStir > 0) for (let i = 0; i < 3; i++) {
-      const u = (1 - basinStir) * 1.5 - i * .16; if (u <= 0 || u > 1) continue;
-      g.strokeStyle = `rgba(240,247,255,${(1 - u) * .8})`; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R * .88 * u, R * .88 * u * q, 0, 0, 7); g.stroke();
-    }
-    g.restore();
-    // Schein über der Oberfläche
-    const l = g.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 1.05);
-    l.addColorStop(0, `rgba(180,210,255,${.17 + basinStir * .4})`); l.addColorStop(1, "rgba(180,210,255,0)");
-    g.fillStyle = l; g.fillRect(0, 0, W, H);
+    paintBasin(g, geo, basinStir);
     if (!calm() && !$("#view-basin").hidden) basinRaf = requestAnimationFrame(frame);
   };
   basinRaf = requestAnimationFrame(frame);
 }
-function basinStone(g, cx, cy, R, q, H) {
-  const bot = cy + R * .82, foot = Math.min(H - 6, bot + R * .3);
-  const st = g.createLinearGradient(cx - R, 0, cx + R, 0);
-  st.addColorStop(0, "#343b57"); st.addColorStop(.28, "#7a829f"); st.addColorStop(.55, "#545c7b"); st.addColorStop(1, "#1f253d");
-  // Fuß
-  g.fillStyle = st; g.beginPath();
-  g.moveTo(cx - R * .24, bot - 14); g.quadraticCurveTo(cx - R * .2, foot - 14, cx - R * .46, foot - 6);
-  g.quadraticCurveTo(cx, foot + 8, cx + R * .46, foot - 6); g.quadraticCurveTo(cx + R * .2, foot - 14, cx + R * .24, bot - 14); g.fill();
-  // Schale
-  g.beginPath(); g.moveTo(cx - R, cy);
-  g.bezierCurveTo(cx - R * .96, cy + R * .5, cx - R * .5, bot, cx, bot);
-  g.bezierCurveTo(cx + R * .5, bot, cx + R * .96, cy + R * .5, cx + R, cy); g.fill();
-  const sh = g.createLinearGradient(0, cy, 0, bot); sh.addColorStop(0, "rgba(10,13,28,0)"); sh.addColorStop(1, "rgba(10,13,28,.6)");
-  g.fillStyle = sh; g.fill();
-  // eingeritzte Zeichen entlang der Wölbung
-  g.strokeStyle = "rgba(200,218,255,.42)"; g.lineWidth = 1.5; g.lineCap = g.lineJoin = "round";
-  const runes = [[[0, 0, 0, 2], [0, .2, 1, .8], [1, .8, 0, 1.3]], [[0, 2, .5, 0], [.5, 0, 1, 2]], [[0, 0, 0, 2], [1, 0, 1, 2], [0, .7, 1, 1.3]], [[.5, 0, .5, 2], [0, .5, .5, 0], [1, .5, .5, 0]], [[0, 0, 1, 2], [1, 0, 0, 2]], [[0, 0, 0, 2], [0, 0, 1, .6], [0, .8, 1, 1.4]], [[.5, 0, 1, 1], [1, 1, .5, 2], [.5, 2, 0, 1], [0, 1, .5, 0]]];
-  runes.forEach((ru, i) => {
-    const a = (i - 3) * .36, x = cx + Math.sin(a) * R * .9, y = cy + Math.cos(a) * R * q + R * .15, w = 9 * Math.cos(a), h = 8.5;
-    g.beginPath(); for (const [x1, y1, x2, y2] of ru) { g.moveTo(x + (x1 - .5) * w, y + y1 * h); g.lineTo(x + (x2 - .5) * w, y + y2 * h); } g.stroke();
-  });
+function paintBasin(g, { cx, cy, R, q, foot }, stir, under) {
+  const d = Math.sqrt(Math.max(0, 1 - q * q)) / Math.sqrt(1 - BASIN.q * BASIN.q);      // sichtbare Höhe der Schale, von oben 0
+  const ry = R * q * (.84 + .04 * (1 - d)), thick = Math.pow(Math.max(1, R / 190), .75);
+  basinStone(g, cx, cy, R, q, foot, d);
+  g.save(); g.beginPath(); g.ellipse(cx, cy, R * .88, ry, 0, 0, 7); g.clip();
+  const f = g.createRadialGradient(cx, cy, 0, cx, cy, R * .9);
+  f.addColorStop(0, `rgba(${215 + stir * 40 | 0},232,255,${.8 + stir * .2})`); f.addColorStop(.35, "#7f9fd0"); f.addColorStop(1, "#1b2850");
+  g.fillStyle = f; g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  if (under) under.photo();                        // die Erinnerung liegt unter den Strähnen
+  g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+  const show = under ? under.strands : 1;
+  if (show > 0) for (const s of STRANDS) {
+    const a0 = s.a + basinRot * s.v / (.35 + s.r);
+    g.strokeStyle = `rgba(205,224,255,${(.2 + .3 * (1 - s.r) + stir * .2) * show})`; g.lineWidth = s.w * thick;
+    g.beginPath();
+    for (let i = 0; i <= 30; i++) { const u = i / 30, a = a0 + u * s.len * 1.7, r = s.r * (1 - u * .38); g.lineTo(cx + Math.cos(a) * r * R * .88, cy + Math.sin(a) * r * ry); }
+    g.stroke();
+  }
+  if (stir > 0 && !under) for (let i = 0; i < 3; i++) {
+    const u = (1 - stir) * 1.5 - i * .16; if (u <= 0 || u > 1) continue;
+    g.strokeStyle = `rgba(240,247,255,${(1 - u) * .8})`; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R * .88 * u, ry * u, 0, 0, 7); g.stroke();
+  }
+  g.restore();
+  // Schein über der Oberfläche
+  const l = g.createRadialGradient(cx, cy - 6, 0, cx, cy - 6, R * 1.05), glow = under ? .17 * show : .17 + stir * .4;
+  l.addColorStop(0, `rgba(180,210,255,${glow})`); l.addColorStop(1, "rgba(180,210,255,0)");
+  g.fillStyle = l; g.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
+}
+function basinRune(g, ru, x, y, w, h) {
+  g.beginPath(); for (const [x1, y1, x2, y2] of ru) { g.moveTo(x + (x1 - .5) * w, y + y1 * h); g.lineTo(x + (x2 - .5) * w, y + y2 * h); } g.stroke();
+}
+function basinStone(g, cx, cy, R, q, foot, d) {
+  g.lineCap = g.lineJoin = "round";
+  if (d > .02) {
+    const bot = cy + R * .82 * d, fy = cy + R * foot * d, e = d * R / 168;
+    const st = g.createLinearGradient(cx - R, 0, cx + R, 0);
+    st.addColorStop(0, "#343b57"); st.addColorStop(.28, "#7a829f"); st.addColorStop(.55, "#545c7b"); st.addColorStop(1, "#1f253d");
+    // Fuß
+    g.fillStyle = st; g.beginPath();
+    g.moveTo(cx - R * .24, bot - 14 * e); g.quadraticCurveTo(cx - R * .2, fy - 14 * e, cx - R * .46, fy - 6 * e);
+    g.quadraticCurveTo(cx, fy + 8 * e, cx + R * .46, fy - 6 * e); g.quadraticCurveTo(cx + R * .2, fy - 14 * e, cx + R * .24, bot - 14 * e); g.fill();
+    // Schale
+    g.beginPath(); g.moveTo(cx - R, cy);
+    g.bezierCurveTo(cx - R * .96, cy + R * .5 * d, cx - R * .5, bot, cx, bot);
+    g.bezierCurveTo(cx + R * .5, bot, cx + R * .96, cy + R * .5 * d, cx + R, cy); g.fill();
+    const sh = g.createLinearGradient(0, cy, 0, bot); sh.addColorStop(0, "rgba(10,13,28,0)"); sh.addColorStop(1, "rgba(10,13,28,.6)");
+    g.fillStyle = sh; g.fill();
+    // eingeritzte Zeichen entlang der Wölbung
+    g.strokeStyle = `rgba(200,218,255,${.42 * d * d})`; g.lineWidth = 1.5;
+    g.save(); g.clip();                              // nur auf der Schale, auch wenn sie kippt
+    RUNES.forEach((ru, i) => { const a = (i - 3) * .36; basinRune(g, ru, cx + Math.sin(a) * R * .9, cy + Math.cos(a) * R * q + R * .15 * d, 9 * Math.cos(a), 8.5 * d); });
+    g.restore();
+  }
   // Rand
   const rim = g.createLinearGradient(cx - R, cy - R * q, cx + R, cy + R * q);
   rim.addColorStop(0, "#5a6280"); rim.addColorStop(.4, "#aab2cc"); rim.addColorStop(1, "#3a415f");
   g.fillStyle = rim; g.beginPath(); g.ellipse(cx, cy, R, R * q, 0, 0, 7); g.fill();
   g.strokeStyle = "rgba(230,238,255,.35)"; g.lineWidth = 1; g.stroke();
+  if (d < .5) {                                    // von oben sieht man Zeichen auf dem Rand
+    const h = R * .03; g.strokeStyle = `rgba(27,34,62,${.75 * (1 - d * 2)})`; g.lineWidth = R * .008;
+    for (let i = 0; i < 21; i++) { g.save(); g.translate(cx, cy); g.scale(1, q); g.rotate(i / 21 * 6.2832); basinRune(g, RUNES[i % 7], 0, -R * .94 - h, h * 1.1, h); g.restore(); }
+  }
+}
+
+/* ---------- Eintauchen und Auftauchen ---------- */
+// Foto vorbereiten: einmal scharf, einmal verschwommen, beide mit weichem Rand
+async function divePhoto(k) {
+  const m = memories()[k];
+  if (!m || !m.bild) return null;
+  let url;
+  try {
+    url = URL.createObjectURL(await memoryFile(m.bild, "image/jpeg"));
+    const img = new Image(); img.src = url; await img.decode();
+    const f = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * f), h = Math.round(img.naturalHeight * f);
+    const canvas = (cw, ch, src) => { const c = document.createElement("canvas"); c.width = cw; c.height = ch; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, cw, ch); return c; };
+    const sharp = canvas(w, h, img), soft = [4, 5, 5, 4, 3, 2, 1].reduce((c, n) => canvas(Math.max(8, w >> n), Math.max(8, h >> n), c), canvas(w >> 2, h >> 2, img));
+    for (const c of [sharp, soft]) {
+      const x = c.getContext("2d"); x.globalCompositeOperation = "destination-in"; x.setTransform(c.width / 2, 0, 0, c.height / 2, c.width / 2, c.height / 2);
+      const r = x.createRadialGradient(0, 0, .6, 0, 0, 1); r.addColorStop(0, "#000"); r.addColorStop(1, "transparent"); x.fillStyle = r; x.fillRect(-1, -1, 2, 2);
+    }
+    return { sharp, soft, w, h };
+  } catch { return null; } finally { if (url) URL.revokeObjectURL(url); }
+}
+const lerp = (a, b, u) => a + (b - a) * u;
+let diving = null;                                 // bricht die laufende Fahrt ab
+function diveCancel() { if (diving) diving(); }
+/* Kamerafahrt: erst kippt das Becken, bis man von oben hineinsieht, dann geht es hinunter in die Erinnerung.
+   back = true spielt den Weg zurück. Antippen überspringt. */
+function dive(k, photoReady, back = false) {
+  diveCancel();
+  return new Promise((done) => {
+    const own = $("#basin-canvas"), box = own.getBoundingClientRect(), geo = basinGeo(box.width, box.height);
+    const W = innerWidth, H = innerHeight, res = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas");
+    c.className = "dive"; c.width = W * res; c.height = H * res; document.body.append(c);
+    const g = c.getContext("2d"); g.scale(res, res);
+    const x0 = box.left + geo.cx, y0 = box.top + geo.cy, top = Math.min(W, H) * .47, far = Math.max(W, H) * 1.35;
+    let photo = null; if (photoReady) photoReady.then((p) => { photo = p; });
+    basinStop(); own.style.visibility = "hidden";
+    let start = 0, last = 0, raf = 0, over = false, startStir = basinStir;
+    const finish = (fade) => {
+      if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(guard); diving = null; own.style.visibility = "";
+      if (fade) { c.classList.add("out"); setTimeout(() => c.remove(), 650); } else c.remove();
+      done();
+    };
+    const guard = setTimeout(() => finish(false), 6500);      // falls die App in den Hintergrund geht
+    diving = () => finish(false);
+    c.addEventListener("click", () => finish(true));
+    const frame = (now) => {
+      start ||= now; const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+      const run = now - start, t = back ? 2350 - run * 1.6 : run, end = photo ? 3500 : 2650;
+      if (back ? t <= 0 : t >= end) return finish(!back);
+      const tilt = smooth(t / 1250), z = clamp01((t - 850) / 1750), zoom = Math.pow(z, 1.5) * (1.6 - .6 * z);
+      const R = lerp(geo.R, top, tilt) * Math.pow(far / top, Math.min(1, zoom)), q = lerp(BASIN.q, 1, tilt);
+      const cx = lerp(x0, W / 2, tilt), cy = lerp(y0, H * .48, tilt);
+      startStir = Math.max(0, startStir - dt * .8);
+      basinRot += (back ? -1 : 1) * dt * (1 + startStir * 6 + tilt * 5 * (1 - z * .6));
+      g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+      g.fillStyle = `rgba(14,18,36,${smooth((back ? t : t / 1.4) / 420)})`; g.fillRect(0, 0, W, H);
+      paintBasin(g, { cx, cy, R, q, foot: geo.foot }, startStir * (1 - tilt) + tilt * .35, {
+        strands: photo ? 1 - .85 * smooth((t - 1900) / 800) : 1,
+        photo() {
+          if (!photo) return;
+          const cover = Math.max(W / photo.w, H / photo.h), wide = 1.7 * W / photo.w;      // Querformat nicht zu stark beschneiden
+          const f = Math.min(cover * 1.3, wide * 1.15) * Math.pow(R / far, .82) * (1 + .05 * clamp01((t - 2600) / 900));
+          const w = photo.w * f, h = photo.h * f * q, sharp = smooth((t - 1750) / 800), al = smooth((t - 950) / 800);
+          const sway = (1 - sharp) * w * .02, x = cx - w / 2 + Math.sin(t / 170) * sway, y = cy - h / 2 + Math.cos(t / 210) * sway;
+          g.globalAlpha = al * (sharp < 1 ? 1 : 0); if (g.globalAlpha) g.drawImage(photo.soft, x, y, w, h);
+          g.globalAlpha = al * sharp; if (g.globalAlpha) g.drawImage(photo.sharp, x, y, w, h);
+          g.globalAlpha = 1;
+        },
+      });
+      if (!photo) {                                // ohne Foto taucht man in silbernen Nebel
+        const m = smooth((t - 1700) / 850), l = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, H * .75);
+        l.addColorStop(0, `rgba(150,182,236,${m * .85})`); l.addColorStop(1, `rgba(24,34,68,${m})`); g.fillStyle = l; g.fillRect(0, 0, W, H);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  });
+}
+function surface() {
+  if ($("#mem").hidden) return;
+  if (calm() || $("#view-basin").hidden) { closeMemory(); return; }
+  const way = dive(null, null, true);              // liegt über der Erinnerung, darunter wird sie geschlossen
+  closeMemory(); basinStop(); $("#basin-canvas").style.visibility = "hidden";
+  way.then(() => { if (!$("#view-basin").hidden && $("#mem").hidden) basinStart(); });
 }
 document.querySelector("#basin-card").addEventListener("click", openBasin);
 document.querySelector("#basin-back").addEventListener("click", () => history.back());
-document.querySelector("#mem").addEventListener("click", (e) => { if (e.target.id === "mem") closeMemory(); });
+document.querySelector("#mem").addEventListener("click", (e) => { if (e.target.id === "mem") surface(); });
