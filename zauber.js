@@ -13,7 +13,9 @@ const TAGEBUCH = [
   "Bitte keine Kekskrümel zwischen die Seiten.",
 ];
 let magicBusy = false, diaryNo = Math.floor(Math.random() * TAGEBUCH.length);
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Die Zauber sind selbst angetippt und der Kern der App: sie laufen auch, wenn am iPhone „Bewegung reduzieren“ an ist.
+// Auf true stellen, um wieder die ruhige Fassung zu zeigen.
+const calm = () => false;
 const waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };

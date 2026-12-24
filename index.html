@@ -15,7 +15,7 @@
 if (!/[#&]k=/.test(location.hash)) document.write('<link rel="manifest" href="manifest.webmanifest">');
 </script>
 <meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="app.css?v=20">
+<link rel="stylesheet" href="app.css?v=21">
 <title>Denkarium</title>
 </head>
 <body>
@@ -118,6 +118,8 @@ if (!/[#&]k=/.test(location.hash)) document.write('<link rel="manifest" href="ma
 </svg>
 
 <div id="app">
+  <!-- Nur dieser Bereich scrollt, Leiste und Player liegen außerhalb -->
+  <div id="scroll">
   <!-- Persönliche Startseite -->
   <section id="view-start" class="start" aria-label="Startseite">
     <svg class="st-hallows" viewBox="0 0 100 86.6" aria-hidden="true">
@@ -218,6 +220,8 @@ if (!/[#&]k=/.test(location.hash)) document.write('<link rel="manifest" href="ma
       <ul class="mem-list" id="mem-list"></ul>
     </section>
   </section>
+  </div>
+
   <section class="mem" id="mem" hidden role="dialog" aria-modal="true" aria-label="Erinnerung">
     <div class="mem-inner" id="mem-inner"></div>
   </section>
@@ -285,10 +289,10 @@ if (!/[#&]k=/.test(location.hash)) document.write('<link rel="manifest" href="ma
 <audio id="audio" preload="metadata"></audio>
 <audio id="voice" preload="none"></audio>
 <audio id="mem-audio" preload="none"></audio>
-<script src="zauber.js?v=20"></script>
-<script src="kapitelzauber.js?v=20"></script>
-<script src="kapitelzauber2.js?v=20"></script>
-<script src="erinnerungen.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="zauber.js?v=21"></script>
+<script src="kapitelzauber.js?v=21"></script>
+<script src="kapitelzauber2.js?v=21"></script>
+<script src="erinnerungen.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

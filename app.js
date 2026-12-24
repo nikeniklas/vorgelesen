@@ -341,7 +341,7 @@ function show(view) {
   $("#view-book").hidden = view !== "book";
   $("#view-basin").hidden = view !== "basin";
   if (view !== "basin") basinStop();
-  window.scrollTo(0, 0);
+  $("#scroll").scrollTop = 0;
 }
 function openBook(id) {
   shownBook = BOOKS.find((b) => b.id === id);
@@ -875,7 +875,7 @@ function showStart() {
   $("#view-library").hidden = true; $("#view-book").hidden = true; $("#view-basin").hidden = true; basinStop();
   renderStart();
   $("#view-start").hidden = false;
-  window.scrollTo(0, 0);
+  $("#scroll").scrollTop = 0;
 }
 $("#to-start").addEventListener("click", showStart);
 
