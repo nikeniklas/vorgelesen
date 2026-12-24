@@ -886,6 +886,28 @@ $("#st-voice").addEventListener("click", () => {
 });
 ["play", "pause", "ended"].forEach((ev) => voice.addEventListener(ev, updateVoice));
 
+/* ---------------- Versteckt: alles auf Anfang (3 Sekunden auf „Denkarium“ über dem Regal drücken) ---------------- */
+{
+  const w = $("#wordmark"); let timer = 0, x = 0, y = 0;
+  const stop = () => clearTimeout(timer);
+  w.addEventListener("pointerdown", (e) => { x = e.clientX; y = e.clientY; stop(); timer = setTimeout(() => openSheet("#sheet-reset"), 3000); });
+  w.addEventListener("pointermove", (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 14) stop(); });
+  for (const n of ["pointerup", "pointercancel", "pointerleave"]) w.addEventListener(n, stop);
+  w.addEventListener("contextmenu", (e) => e.preventDefault());
+  $("#reset-no").addEventListener("click", closeSheets);
+  $("#reset-yes").addEventListener("click", resetAll);
+}
+async function resetAll() {
+  if (Object.keys(saving).length) { closeSheets(); toast("Gerade wird noch ein Buch gespeichert. Warte kurz und versuch es dann nochmal."); return; }
+  const b = $("#reset-yes"); b.disabled = true; b.textContent = "Wird zurückgesetzt …";
+  audio.pause();
+  store.set = () => {};                             // ab jetzt schreibt nichts mehr den alten Stand zurück
+  try { await idb("readwrite", (s) => s.clear()); } catch {}
+  for (const bk of BOOKS) try { await (await navigator.storage.getDirectory()).removeEntry(fname(bk.id)); } catch {}
+  Object.keys(localStorage).filter((k) => k.startsWith("vg-")).forEach((k) => localStorage.removeItem(k));
+  location.replace(location.pathname);
+}
+
 /* ---------------- Zugangscode ---------------- */
 $("#code-form").addEventListener("submit", async (e) => {
   e.preventDefault();

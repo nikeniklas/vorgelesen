@@ -317,3 +317,5 @@ body.on-start .mini{display:none!important}
 .mem-stage p{margin:0;font-style:italic;font-size:1.3rem;line-height:1.4;color:#f1f6ff;text-wrap:balance;text-shadow:0 1px 8px rgba(20,30,70,.6)}
 .mem-stage p{transition:opacity .35s}
 .mem-photo:has(canvas) .mem-stage p{opacity:0}
+.wordmark{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#sheet-reset .btn{width:100%;margin-top:10px}
