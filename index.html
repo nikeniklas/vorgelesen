@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Denkarium">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script>
+/* Beim persönlichen Link (#k=…) kein Manifest: so behält iOS die ganze Adresse beim „Zum Home-Bildschirm“ */
+if (!/[#&]k=/.test(location.hash)) document.write('<link rel="manifest" href="manifest.webmanifest">');
+</script>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="app.css?v=16">
+<title>Denkarium</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d58c"/><stop offset=".5" stop-color="#d6a24a"/><stop offset="1" stop-color="#9c6d26"/>
+    </linearGradient>
+  </defs>
+  <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff6b57"/><stop offset=".55" stop-color="#b3141f"/><stop offset="1" stop-color="#5e070d"/>
+  </linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9c6ee"/>
+  </linearGradient>
+  <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff7a63"/><stop offset=".5" stop-color="#c0141f"/><stop offset="1" stop-color="#4f040a"/>
+  </linearGradient>
+  <radialGradient id="ruby-fire" cx=".5" cy=".55" r=".5">
+    <stop offset="0" stop-color="#ffb37a" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9c6ee"/>
+  </linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3a302a"/><stop offset="1" stop-color="#120e0c"/>
+  </linearGradient>
+  <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#b8a47a"/>
+  </linearGradient>
+  <symbol id="spark" viewBox="-2 -2 4 4"><path d="M0-2 .35-.35 2 0 .35.35 0 2-.35.35-2 0-.35-.35Z" fill="#fff"/></symbol>
+
+  <!-- Band 1: Stein der Weisen, geschliffen, mit Feuer und Funkeln -->
+  <symbol id="em-1" viewBox="0 0 64 64">
+    <path d="M32 6 44 12 49 24 45 44 32 58 19 44 15 24 20 12Z" fill="url(#ruby)"/>
+    <circle cx="32" cy="34" r="13" fill="url(#ruby-fire)"/>
+    <path d="M15 24h7l10 34-13-14Z" fill="#2a0205" opacity=".45"/>
+    <path d="M42 24h7l-4 20-13 14Z" fill="#fff" opacity=".1"/>
+    <path d="M26 15h12l4 9-10 4-10-4Z" fill="#ff9a85" opacity=".35"/>
+    <path d="M26 15h5l-3 8-5-1Z" fill="#fff" opacity=".4"/>
+    <path d="M32 28 25 40l7 18 7-18Z" fill="#ff6a50" opacity=".22"/>
+    <path d="M32 6 26 15M32 6l6 9M20 12l6 3M44 12l-6 3M15 24h7M49 24h-7M26 15h12l4 9-10 4-10-4Z M22 24 32 58M42 24 32 58M22 24 19 44M42 24l3 20M32 28 25 40M32 28l7 12M25 40l7 18 7-18" fill="none" stroke="#f3d58c" stroke-opacity=".5" stroke-width=".6" stroke-linejoin="round"/>
+    <path d="M32 6 44 12 49 24 45 44 32 58 19 44 15 24 20 12Z" fill="none" stroke="url(#gilt)" stroke-width="1.3" stroke-linejoin="round"/>
+    <use href="#spark" x="20" y="8" width="8" height="8"/>
+    <use href="#spark" x="45" y="13" width="4" height="4" opacity=".8"/>
+    <use href="#spark" x="11" y="38" width="3.5" height="3.5" opacity=".7"/>
+    <use href="#spark" x="48" y="45" width="3" height="3" opacity=".6"/>
+    <circle cx="36" cy="36" r=".9" fill="#fff" opacity=".7"/>
+  </symbol>
+
+  <!-- Band 2: Riddles Tagebuch, vom Basiliskenzahn durchbohrt -->
+  <symbol id="em-2" viewBox="0 0 64 64">
+    <path d="M46 9h2.6v43H46" fill="#e8dcc0" opacity=".7"/>
+    <path d="M46.6 12v37M47.6 12v37" stroke="#9c8a66" stroke-width=".3"/>
+    <rect x="15" y="7" width="31" height="48" rx="2" fill="url(#leather)" stroke="url(#gilt)" stroke-width="1.2"/>
+    <rect x="15.6" y="7.6" width="5" height="46.8" rx="1.4" fill="#0b0908"/>
+    <path d="M15.6 13h5M15.6 14.4h5M15.6 47.6h5M15.6 49h5" stroke="#d6a24a" stroke-opacity=".7" stroke-width=".5"/>
+    <rect x="23" y="10" width="20" height="42" rx="1" fill="none" stroke="#d6a24a" stroke-opacity=".55" stroke-width=".45" stroke-dasharray="1.1 .9"/>
+    <path d="M41 7.6h4.4v4.4ZM41 54.4h4.4V50Z" fill="url(#gilt)"/>
+    <path d="M31.4 26.5c.2 3.6-.8 9-.3 13.6.2 1.7 1.8 1.7 2 0 .3-3.3.1-6.2.5-8.9.4 4.4-.3 9.8.3 14.6.2 1.7 2 1.7 2.1 0 .4-5-.2-10.4.5-15.2.3 2.5.1 4.6.6 6.7.3 1.2 1.6 1.1 1.7-.1.3-3.1-.4-6.9-.9-10.7Z" fill="#000"/>
+    <path d="M32.6 33c0 2 0 4-.2 6" stroke="#5b5f7a" stroke-width=".35" stroke-linecap="round"/>
+    <circle cx="28.6" cy="23.2" r=".7" fill="#000"/><circle cx="39.6" cy="24.4" r=".55" fill="#000"/><circle cx="38.4" cy="20.6" r=".4" fill="#000"/><circle cx="29.6" cy="30" r=".45" fill="#000"/>
+    <path d="M34.6 22l1.4 2.2 2.6-.6-1 2.4 2.2 1.6-2.6.6.1 2.7-2.1-1.6-2 1.7.1-2.7-2.6-.5 2.1-1.7-1.1-2.4 2.6.5Z" fill="#000" stroke="url(#gilt)" stroke-width=".7" stroke-linejoin="round"/>
+    <path d="M34.8 26.2C38.6 20.6 45 14.6 55.5 9.6c.9-.4 1.6.6.9 1.3C47 17.4 40.6 22.4 35.9 27.4Z" fill="url(#ivory)" stroke="#6b5a3a" stroke-width=".4" stroke-linejoin="round"/>
+    <path d="M38 22.6c4-3.8 9.6-7.8 16.4-11.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".35" stroke-linecap="round"/>
+    <path d="M44.6 15.6l1 1.6M48.4 13.2l.9 1.4" stroke="#6b5a3a" stroke-width=".35" stroke-linecap="round"/>
+    <text x="32.5" y="48.6" text-anchor="middle" font-family="Alegreya, serif" font-size="2.8" letter-spacing=".2" fill="#d6a24a">T. M. RIDDLE</text>
+  </symbol>
+
+  <!-- Band 3: Hirsch-Patronus, silbern leuchtend -->
+  <symbol id="em-3" viewBox="0 0 64 64">
+    <g fill="none" stroke="#cfe0ff" stroke-opacity=".35" stroke-width=".6" stroke-linecap="round">
+      <path d="M6 54c6-4 12 2 18-1s8-5 14-3 10 3 18-1"/>
+      <path d="M10 59c5-2.5 10 1.5 16-.5s10-3 16-1 8 1.5 13-.8"/>
+    </g>
+    <g fill="none" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28 22.5C25.5 17.5 22.5 13 20 9C18.6 6.6 17 4.4 15 2.4 M 36 22.5 C 38.5 17.5 41.5 13 44 9 C 45.4 6.6 47 4.4 49 2.4" stroke-width="1.6"/>
+      <path d="M26.6 18.8C23.4 18.4 19.6 17.4 15.4 15 M23.8 14.3C20.8 12.8 17.9 10.6 15.6 7.6 M21.4 10.6C22 7.6 23.1 5.2 24.6 2.8 M27.9 21C25.2 21.8 21.4 22.2 18.2 21.2 M19.4 16.8C17.6 17.8 15.4 18.2 13 17.8 M 37.4 18.8 C 40.6 18.4 44.4 17.4 48.6 15 M 40.2 14.3 C 43.2 12.8 46.1 10.6 48.4 7.6 M 42.6 10.6 C 42 7.6 40.9 5.2 39.4 2.8 M 36.1 21 C 38.8 21.8 42.6 22.2 45.8 21.2 M 44.6 16.8 C 46.4 17.8 48.6 18.2 51 17.8" stroke-width="1.05"/>
+      <path d="M25 25Q32 21 39 25L37.5 35Q36 44 33.6 48Q32 49.4 30.4 48 28 44 26.5 35Z" stroke-width="1.4"/>
+      <path d="M25.4 27Q18.4 24 15.2 27.8 20.4 31.6 26 29.6M38.6 27Q45.6 24 48.8 27.8 43.6 31.6 38 29.6" stroke-width="1.2"/>
+      <path d="M18.4 27.6q3 1.2 6.4 1.2M45.6 27.6q-3 1.2-6.4 1.2" stroke-width=".5" stroke-opacity=".7"/>
+      <path d="M27 40C25.4 46 23.6 51 21.6 56M37 40c1.6 6 3.4 11 5.4 16" stroke-width="1.2"/>
+      <path d="M26.4 51.6Q32 55 37.6 51.6M25 55.4Q32 59.4 39 55.4" stroke-width=".7" stroke-opacity=".75"/>
+      <path d="M29 26.4Q32 28.2 35 26.4M30 24.6l.8 1.4M34 24.6l-.8 1.4" stroke-width=".55" stroke-opacity=".8"/>
+      <path d="M28.2 36.2l1.4 1.4M35.8 36.2l-1.4 1.4M28.6 40.4l1.2.8M35.4 40.4l-1.2.8" stroke-width=".5" stroke-opacity=".7"/>
+    </g>
+    <path d="M32 29.6V41.6" stroke="#dfeaff" stroke-opacity=".45" stroke-width=".5"/>
+    <g fill="#f4f8ff">
+      <path d="M27.6 31.3q1.3-1.2 2.7 0-1.3 1.3-2.7 0ZM36.4 31.3q-1.3-1.2-2.7 0 1.3 1.3 2.7 0Z"/>
+      <path d="M30.2 44.4q1.8-1.1 3.6 0 .2 1.6-1.8 2.2-2-.6-1.8-2.2Z"/>
+    </g>
+    <g fill="#e8f1ff">
+      <circle cx="9" cy="20" r=".7" opacity=".8"/><circle cx="55" cy="22" r=".6" opacity=".7"/><circle cx="12" cy="44" r=".5" opacity=".6"/>
+      <circle cx="53" cy="40" r=".8" opacity=".7"/><circle cx="8" cy="32" r=".4" opacity=".5"/><circle cx="57" cy="31" r=".45" opacity=".5"/>
+      <circle cx="47" cy="50" r=".5" opacity=".6"/><circle cx="17" cy="51" r=".6" opacity=".6"/>
+    </g>
+    <use href="#spark" x="52" y="10" width="4" height="4" opacity=".8"/>
+    <use href="#spark" x="7" y="9" width="3" height="3" opacity=".6"/>
+  </symbol>
+</svg>
+
+<div id="app">
+  <!-- Persönliche Startseite -->
+  <section id="view-start" class="start" aria-label="Startseite">
+    <svg class="st-hallows" viewBox="0 0 100 86.6" aria-hidden="true">
+      <path d="M50 1 99 85.6H1Z" fill="none" stroke="#d6a24a" stroke-width=".55" stroke-linejoin="round"/>
+      <circle cx="50" cy="57.74" r="28.3" fill="none" stroke="#d6a24a" stroke-width=".55"/>
+      <path d="M50 1V85.6" stroke="#d6a24a" stroke-width=".55" stroke-linecap="round"/>
+    </svg>
+    <div class="st-inner">
+      <p class="st-date" id="st-date"></p>
+      <div class="st-photo">
+        <img data-foto alt="Wir zwei" width="560" height="560" hidden>
+        <span class="st-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.8 1.3 5.3 3.2 1.5-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z"/></svg></span>
+      </div>
+      <p class="st-greet" id="st-greet">Hallo,</p>
+      <h1 class="st-name" id="st-name" hidden></h1>
+      <p class="st-special" id="st-special" hidden></p>
+      <div class="st-count" id="st-count" hidden>
+        <span class="st-days" id="st-days">0</span>
+        <span class="st-days-label" id="st-days-label">Tage zusammen</span>
+        <span class="st-since" id="st-since"></span>
+      </div>
+      <div class="st-progress" id="st-progress"></div>
+      <button class="st-voice" id="st-voice" hidden>
+        <span class="st-voice-icon" id="st-voice-icon"></span>
+        <span>Sprachnachricht für dich</span>
+      </button>
+      <button class="btn primary st-go" id="st-go">Zum Regal</button>
+    </div>
+  </section>
+
+  <!-- Bibliothek -->
+  <main id="view-library" class="view" aria-label="Bibliothek" hidden>
+    <header class="lib-head">
+      <div>
+        <p class="greeting">Dein</p>
+        <h1 class="wordmark">Denkarium</h1>
+      </div>
+      <button class="to-start" id="to-start" aria-label="Zurück zur Startseite">
+        <img data-foto alt="" width="56" height="56" hidden>
+      </button>
+    </header>
+
+    <section id="resume" class="resume" hidden aria-label="Weiterhören">
+      <button class="resume-btn" id="resume-btn">
+        <span class="resume-cover" id="resume-cover"></span>
+        <span class="resume-text">
+          <span class="resume-label" id="resume-label">Weiterhören</span>
+          <span class="resume-title" id="resume-title"></span>
+          <span class="resume-meta" id="resume-meta"></span>
+          <span class="bar"><span class="bar-fill" id="resume-bar"></span></span>
+        </span>
+        <span class="resume-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      </button>
+    </section>
+
+    <section class="shelf" aria-label="Deine Bücher">
+      <h2 class="shelf-title">Dein Regal</h2>
+      <div class="shelf-row" id="shelf"></div>
+    </section>
+
+    <button class="basin-card" id="basin-card" hidden>
+      <span class="basin-mini" aria-hidden="true"><i></i></span>
+      <span class="basin-card-text"><strong>Erinnerungen</strong><span id="basin-card-sub"></span></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+
+    <form id="code-form" class="code-form" hidden>
+      <label for="code">Dein Zugangscode</label>
+      <input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="abcd-efgh-jkmn">
+      <button class="btn primary" id="code-go" type="submit">Freischalten</button>
+      <p class="help">Nur einmal nötig. Danach sind deine Hörbücher sofort da.</p>
+    </form>
+  </main>
+
+  <!-- Buchansicht -->
+  <section id="view-book" class="view" hidden aria-label="Buch">
+    <button class="back" id="book-back" aria-label="Zurück zum Regal">
+      <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg> Regal
+    </button>
+    <div class="book-hero" id="book-hero"></div>
+    <div class="book-actions" id="book-actions"></div>
+    <ol class="chapters" id="chapters"></ol>
+  </section>
+
+  <!-- Erinnerungen im Denkarium -->
+  <section id="view-basin" class="view basin-view" hidden aria-label="Erinnerungen">
+    <button class="back" id="basin-back" aria-label="Zurück zum Regal">
+      <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg> Regal
+    </button>
+    <h1 class="basin-title">Erinnerungen</h1>
+    <p class="basin-hint" id="basin-hint"></p>
+    <div class="basin-stage" id="basin-stage">
+      <div class="threads" id="threads"></div>
+      <canvas id="basin-canvas" aria-hidden="true"></canvas>
+    </div>
+    <section id="mem-seen" hidden>
+      <h2 class="shelf-title" id="mem-seen-title">Schon angesehen</h2>
+      <ul class="mem-list" id="mem-list"></ul>
+    </section>
+  </section>
+  <section class="mem" id="mem" hidden role="dialog" aria-modal="true" aria-label="Erinnerung">
+    <div class="mem-inner" id="mem-inner"></div>
+  </section>
+
+  <!-- Mini-Player -->
+  <button class="mini" id="mini" hidden aria-label="Player öffnen">
+    <span class="mini-cover" id="mini-cover"></span>
+    <span class="mini-text"><span id="mini-title"></span><span id="mini-sub"></span></span>
+    <span class="mini-toggle" id="mini-toggle" role="button" aria-label="Abspielen"></span>
+    <span class="mini-progress" id="mini-progress"></span>
+  </button>
+
+  <!-- Player -->
+  <section id="player" class="player" hidden aria-label="Player">
+    <div class="player-top">
+      <button class="icon-btn" id="player-close" aria-label="Player schließen"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="player-book" id="player-book"></span>
+      <button class="icon-btn" id="player-list" aria-label="Kapitelliste"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
+    </div>
+    <div class="cover-wrap"><div class="cover big" id="player-cover"></div></div>
+    <div class="now">
+      <h2 id="player-chapter">Kapitel</h2>
+      <p id="player-remaining"></p>
+    </div>
+    <div class="scrub">
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position im Kapitel">
+      <div class="times"><span id="t-cur">0:00</span><span id="t-left">-0:00</span></div>
+    </div>
+    <div class="controls">
+      <button class="icon-btn" id="prev-ch" aria-label="Vorheriges Kapitel"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+      <button class="icon-btn skip" id="back10" aria-label="10 Sekunden zurück"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.2v3.4h3"/></svg><span>10</span></button>
+      <button class="play" id="play" aria-label="Abspielen"></button>
+      <button class="icon-btn skip" id="fwd10" aria-label="10 Sekunden vor"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4.2v3.4h-3"/></svg><span>10</span></button>
+      <button class="icon-btn" id="next-ch" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
+    </div>
+    <div class="extras">
+      <button class="pill" id="speed">1,0×</button>
+      <button class="pill" id="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span id="sleep-label">Schlaftimer</span></button>
+    </div>
+  </section>
+
+  <!-- Blätter (Sheets) -->
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet-sleep" hidden aria-label="Schlaftimer">
+    <h3>Schlaftimer</h3>
+    <p class="sheet-hint">Die Wiedergabe stoppt von selbst, damit du beim Einschlafen nichts verpasst.</p>
+    <div class="sheet-options" id="sleep-options"></div>
+  </section>
+  <section class="sheet" id="sheet-chapters" hidden aria-label="Kapitel">
+    <h3 id="sheet-ch-title">Kapitel</h3>
+    <ol class="chapters in-sheet" id="sheet-ch-list"></ol>
+  </section>
+
+  <button class="undo" id="undo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg>Zurück zur alten Stelle</button>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="file" accept=".m4b,.m4a,audio/*" hidden>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<audio id="voice" preload="none"></audio>
+<audio id="mem-audio" preload="none"></audio>
+<script src="zauber.js?v=16"></script>
+<script src="erinnerungen.js?v=16"></script>
+<script src="app.js?v=16"></script>
+</body>
+</html>
